@@ -16,6 +16,7 @@ import {
   Jost_700Bold,
 } from '@expo-google-fonts/jost';
 import { AuthProvider } from '@/modules/auth/auth-context';
+import { useAppStateFocusSync } from '@/services/app-focus';
 import { Colors } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -31,6 +32,8 @@ const queryClient = new QueryClient({
 });
 
 export default function RootLayout() {
+  useAppStateFocusSync();
+
   const [fontsLoaded, fontError] = useFonts({
     Oswald_500Medium,
     Oswald_600SemiBold,
