@@ -1,8 +1,8 @@
 # DaVinci Dental — Deployment & Two-Way Synchronization Guide
 
 ## 1. Architecture Overview
-- **Mobile App (`/Users/muneeb/Desktop/Davinci_PMS_APP`)**: React Native + Expo SDK 58 + Expo Router + TypeScript + TanStack Query.
-- **Central Backend & Portal (`/Users/muneeb/Desktop/PMS-PORTAL-DAVINCI`)**: Next.js 15 App Router deployed at `https://pmsportal-seven.vercel.app`.
+- **Mobile App (`/Users/muneeb/Desktop/Davinci_PMS_APP`)**: React Native + Expo SDK 58 + Expo Router + TypeScript + TanStack Query ([GitHub Repo](https://github.com/RaoMuneebUrRahmanKhan/-PMSPortalAPP)).
+- **Central Backend & Portal (`/Users/muneeb/Desktop/PMS-PORTAL-DAVINCI`)**: Next.js 15 App Router deployed at `https://pmsportal-seven.vercel.app` ([GitHub Repo](https://github.com/DaniyalFarrukh/PMS-PORTAL-DAVINCI)).
 - **Central Database**: Supabase PostgreSQL (`https://supabase.com/dashboard/project/hkmqwlagjrpyzirzfwql`).
 
 Both the Staff/Doctor Portal and the Patient Mobile App read and write to the exact same PostgreSQL tables (`patients`, `appointments`, `prescriptions`, `consultations`, `treatment_plans`, `invoices`, `payments`, `patient_documents`) via `PMS-PORTAL-DAVINCI`.
