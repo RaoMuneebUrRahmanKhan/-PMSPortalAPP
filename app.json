@@ -4,7 +4,7 @@
     "slug": "davinci-dental-patient",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/davinci-logo.jpg",
+    "icon": "./assets/images/davinci-logo.png",
     "scheme": "davincidental",
     "userInterfaceStyle": "light",
     "ios": {
@@ -15,13 +15,13 @@
       "package": "pk.davincidental.patient",
       "adaptiveIcon": {
         "backgroundColor": "#141413",
-        "foregroundImage": "./assets/images/davinci-logo.jpg"
+        "foregroundImage": "./assets/images/davinci-logo.png"
       },
       "predictiveBackGestureEnabled": false
     },
     "web": {
       "output": "static",
-      "favicon": "./assets/images/davinci-logo.jpg"
+      "favicon": "./assets/images/davinci-logo.png"
     },
     "plugins": [
       "expo-router",
@@ -30,7 +30,7 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#141413",
-          "image": "./assets/images/davinci-logo.jpg",
+          "image": "./assets/images/davinci-logo.png",
           "imageWidth": 110
         }
       ],
