@@ -2,7 +2,7 @@ import { TokenStorage } from './token-storage';
 
 export const API_BASE_URL =
   process.env.EXPO_PUBLIC_API_BASE_URL?.replace(/\/$/, '') ||
-  'https://pmsportal-seven.vercel.app';
+  'https://pms-portal-backend.vercel.app';
 
 export class ApiError extends Error {
   status: number;
