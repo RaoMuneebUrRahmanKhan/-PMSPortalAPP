@@ -9,7 +9,9 @@ import {
   Heading,
   Input,
   ScreenContainer,
+  useToast,
 } from '@/components/ui';
+import { ApiError } from '@/services/api-client';
 import { useSubmitFeedback } from '@/services/api-hooks';
 import { Colors, Radii, Spacing } from '@/theme';
 
@@ -21,6 +23,7 @@ const CATEGORIES = [
 ] as const;
 
 export default function FeedbackScreen() {
+  const { showToast } = useToast();
   const [category, setCategory] =
     useState<(typeof CATEGORIES)[number]['key']>('CLINIC');
   const [rating, setRating] = useState(5);
@@ -32,13 +35,21 @@ export default function FeedbackScreen() {
 
   const handleSubmit = async () => {
     if (comment.trim().length < 3) return;
-    await submitMutation.mutateAsync({
-      category,
-      rating: category === 'SUPPORT' ? undefined : rating,
-      subject: subject.trim() || undefined,
-      comment: comment.trim(),
-    });
-    setSubmitted(true);
+    try {
+      await submitMutation.mutateAsync({
+        category,
+        rating: category === 'SUPPORT' ? undefined : rating,
+        subject: subject.trim() || undefined,
+        comment: comment.trim(),
+      });
+      showToast('Feedback submitted. Thank you!', 'success');
+      setSubmitted(true);
+    } catch (err) {
+      showToast(
+        err instanceof ApiError ? err.message : 'Unable to submit feedback.',
+        'error'
+      );
+    }
   };
 
   if (submitted) {

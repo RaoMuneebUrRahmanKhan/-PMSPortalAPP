@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
-import { Stack } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
+import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -15,9 +16,10 @@ import {
   Jost_600SemiBold,
   Jost_700Bold,
 } from '@expo-google-fonts/jost';
+import { BodyText, Button, Card, Heading, ToastProvider } from '@/components/ui';
 import { AuthProvider } from '@/modules/auth/auth-context';
 import { useAppStateFocusSync } from '@/services/app-focus';
-import { Colors } from '@/theme';
+import { Colors, Spacing } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -30,6 +32,25 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  return (
+    <View style={styles.errorWrap}>
+      <Card variant="dark" style={styles.errorCard}>
+        <BodyText variant="label" color={Colors.goldLight}>
+          DaVinci Dental
+        </BodyText>
+        <Heading level="h2" color={Colors.onDark}>
+          Something Went Wrong
+        </Heading>
+        <BodyText variant="bodySmall" color={Colors.onDarkMuted}>
+          {error.message || 'An unexpected error occurred. Please try again.'}
+        </BodyText>
+        <Button title="Try Again" variant="gold" size="md" onPress={retry} />
+      </Card>
+    </View>
+  );
+}
 
 export default function RootLayout() {
   useAppStateFocusSync();
@@ -56,26 +77,40 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
-        <AuthProvider>
-          <StatusBar style="dark" />
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              contentStyle: { backgroundColor: Colors.ivory },
-            }}
-          >
-            <Stack.Screen name="index" />
-            <Stack.Screen name="(auth)" />
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="book-appointment" />
-            <Stack.Screen name="notifications" />
-            <Stack.Screen name="doctors/index" />
-            <Stack.Screen name="branches/index" />
-            <Stack.Screen name="prescriptions/[id]" />
-            <Stack.Screen name="feedback" />
-          </Stack>
-        </AuthProvider>
+        <ToastProvider>
+          <AuthProvider>
+            <StatusBar style="dark" />
+            <Stack
+              screenOptions={{
+                headerShown: false,
+                contentStyle: { backgroundColor: Colors.ivory },
+              }}
+            >
+              <Stack.Screen name="index" />
+              <Stack.Screen name="(auth)" />
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="book-appointment" />
+              <Stack.Screen name="notifications" />
+              <Stack.Screen name="doctors/index" />
+              <Stack.Screen name="branches/index" />
+              <Stack.Screen name="prescriptions/[id]" />
+              <Stack.Screen name="feedback" />
+            </Stack>
+          </AuthProvider>
+        </ToastProvider>
       </QueryClientProvider>
     </SafeAreaProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  errorWrap: {
+    flex: 1,
+    backgroundColor: Colors.ivory,
+    justifyContent: 'center',
+    padding: Spacing.xl,
+  },
+  errorCard: {
+    gap: Spacing.md,
+  },
+});

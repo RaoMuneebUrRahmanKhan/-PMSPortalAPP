@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -9,6 +10,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import { Colors, Fonts, Radii, Spacing } from '@/theme';
 
 export type ButtonVariant =
@@ -88,6 +90,7 @@ export function Button({
   rightIcon,
   fullWidth = false,
   style,
+  onPress,
   ...rest
 }: ButtonProps) {
   const v = VARIANT_STYLES[variant];
@@ -99,6 +102,12 @@ export function Button({
       disabled={isDisabled}
       accessibilityRole="button"
       accessibilityState={{ disabled: isDisabled, busy: loading }}
+      onPress={(event) => {
+        if (Platform.OS !== 'web') {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+        }
+        onPress?.(event);
+      }}
       style={({ pressed }) => [
         styles.base,
         {

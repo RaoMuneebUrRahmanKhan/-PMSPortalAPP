@@ -13,7 +13,9 @@ import {
   ScreenContainer,
   Skeleton,
   StatusBadge,
+  useToast,
 } from '@/components/ui';
+import { ApiError } from '@/services/api-client';
 import {
   useAppointments,
   useAvailableSlots,
@@ -43,6 +45,7 @@ function nextDays(count = 7): string[] {
 }
 
 export default function AppointmentsScreen() {
+  const { showToast } = useToast();
   const [filter, setFilter] = useState<FilterTab>('upcoming');
   const { data: appointments = [], isLoading, isRefetching, refetch } =
     useAppointments(filter);
@@ -65,23 +68,41 @@ export default function AppointmentsScreen() {
 
   const handleConfirmCancel = async () => {
     if (!cancelTarget || cancelReason.trim().length < 2) return;
-    await cancelMutation.mutateAsync({
-      id: cancelTarget.id,
-      reason: cancelReason.trim(),
-    });
-    setCancelTarget(null);
-    setCancelReason('');
+    try {
+      await cancelMutation.mutateAsync({
+        id: cancelTarget.id,
+        reason: cancelReason.trim(),
+      });
+      showToast('Appointment cancelled successfully.', 'success');
+      setCancelTarget(null);
+      setCancelReason('');
+    } catch (err) {
+      showToast(
+        err instanceof ApiError ? err.message : 'Unable to cancel appointment.',
+        'error'
+      );
+    }
   };
 
   const handleConfirmReschedule = async () => {
     if (!rescheduleTarget || !rescheduleSlotIso) return;
-    await rescheduleMutation.mutateAsync({
-      id: rescheduleTarget.id,
-      scheduledStart: rescheduleSlotIso,
-      reason: 'Rescheduled by patient via mobile app',
-    });
-    setRescheduleTarget(null);
-    setRescheduleSlotIso(null);
+    try {
+      await rescheduleMutation.mutateAsync({
+        id: rescheduleTarget.id,
+        scheduledStart: rescheduleSlotIso,
+        reason: 'Rescheduled by patient via mobile app',
+      });
+      showToast('Appointment rescheduled successfully.', 'success');
+      setRescheduleTarget(null);
+      setRescheduleSlotIso(null);
+    } catch (err) {
+      showToast(
+        err instanceof ApiError
+          ? err.message
+          : 'Unable to reschedule appointment.',
+        'error'
+      );
+    }
   };
 
   return (

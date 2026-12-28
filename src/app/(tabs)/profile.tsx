@@ -20,6 +20,7 @@ import {
   ModalSheet,
   ScreenContainer,
   Skeleton,
+  useToast,
 } from '@/components/ui';
 import { useAuth } from '@/modules/auth/auth-context';
 import { API_BASE_URL, ApiError } from '@/services/api-client';
@@ -33,6 +34,7 @@ import { formatDate } from '@/utils/format';
 
 export default function ProfileScreen() {
   const { signOut } = useAuth();
+  const { showToast } = useToast();
   const { data, isLoading, isRefetching, refetch } = useProfile();
   const updateMutation = useUpdateProfile();
   const deleteMutation = useDeleteAccount();
@@ -60,13 +62,23 @@ export default function ProfileScreen() {
   };
 
   const handleSave = async () => {
-    await updateMutation.mutateAsync({
-      phone: phone.trim() || undefined,
-      email: email.trim(),
-      address: address.trim(),
-      city: city.trim(),
-    });
-    setEditOpen(false);
+    try {
+      await updateMutation.mutateAsync({
+        phone: phone.trim() || undefined,
+        email: email.trim(),
+        address: address.trim(),
+        city: city.trim(),
+      });
+      showToast('Contact details updated.', 'success');
+      setEditOpen(false);
+    } catch (err) {
+      showToast(
+        err instanceof ApiError
+          ? err.message
+          : 'Unable to update contact details.',
+        'error'
+      );
+    }
   };
 
   const handleDeleteAccount = async () => {
