@@ -316,3 +316,13 @@ export function useSubmitFeedback() {
     },
   });
 }
+
+export function useDeleteAccount() {
+  return useMutation({
+    mutationFn: (password: string) =>
+      apiRequest<{ deleted: boolean }>('/api/mobile/v1/profile', {
+        method: 'DELETE',
+        body: { password },
+      }),
+  });
+}

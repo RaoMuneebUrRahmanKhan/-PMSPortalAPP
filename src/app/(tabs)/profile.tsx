@@ -1,7 +1,15 @@
 import React, { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { Building2, LogOut, MessageSquareHeart, Stethoscope } from 'lucide-react-native';
+import {
+  Building2,
+  FileCheck2,
+  LogOut,
+  MessageSquareHeart,
+  Shield,
+  Stethoscope,
+  Trash2,
+} from 'lucide-react-native';
 import {
   Avatar,
   BodyText,
@@ -14,15 +22,24 @@ import {
   Skeleton,
 } from '@/components/ui';
 import { useAuth } from '@/modules/auth/auth-context';
-import { useProfile, useUpdateProfile } from '@/services/api-hooks';
-import { Colors, Spacing } from '@/theme';
+import { API_BASE_URL, ApiError } from '@/services/api-client';
+import {
+  useDeleteAccount,
+  useProfile,
+  useUpdateProfile,
+} from '@/services/api-hooks';
+import { Colors, Radii, Spacing } from '@/theme';
 import { formatDate } from '@/utils/format';
 
 export default function ProfileScreen() {
   const { signOut } = useAuth();
   const { data, isLoading, isRefetching, refetch } = useProfile();
   const updateMutation = useUpdateProfile();
+  const deleteMutation = useDeleteAccount();
   const [editOpen, setEditOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const patient = data?.patient;
   const fullName = patient
@@ -50,6 +67,23 @@ export default function ProfileScreen() {
       city: city.trim(),
     });
     setEditOpen(false);
+  };
+
+  const handleDeleteAccount = async () => {
+    if (!deletePassword.trim()) return;
+    setDeleteError(null);
+    try {
+      await deleteMutation.mutateAsync(deletePassword);
+      setDeleteOpen(false);
+      await signOut();
+      router.replace('/(auth)/login');
+    } catch (err) {
+      setDeleteError(
+        err instanceof ApiError
+          ? err.message
+          : 'Unable to delete account. Please try again.'
+      );
+    }
   };
 
   return (
@@ -130,12 +164,44 @@ export default function ProfileScreen() {
             />
           </Card>
 
+          <Card style={styles.card}>
+            <BodyText variant="label" color={Colors.goldDark}>
+              Legal & Privacy
+            </BodyText>
+            <Button
+              title="Privacy Policy"
+              variant="outline"
+              size="md"
+              leftIcon={<Shield size={18} color={Colors.ink} />}
+              onPress={() => Linking.openURL(`${API_BASE_URL}/privacy`)}
+            />
+            <Button
+              title="Terms of Service"
+              variant="outline"
+              size="md"
+              leftIcon={<FileCheck2 size={18} color={Colors.ink} />}
+              onPress={() => Linking.openURL(`${API_BASE_URL}/terms`)}
+            />
+          </Card>
+
           <Button
             title="Sign Out"
-            variant="destructive"
+            variant="primary"
             size="lg"
-            leftIcon={<LogOut size={18} color="#FFFFFF" />}
+            leftIcon={<LogOut size={18} color={Colors.onDark} />}
             onPress={signOut}
+          />
+
+          <Button
+            title="Delete Account"
+            variant="destructive"
+            size="md"
+            leftIcon={<Trash2 size={16} color="#FFFFFF" />}
+            onPress={() => {
+              setDeletePassword('');
+              setDeleteError(null);
+              setDeleteOpen(true);
+            }}
           />
         </>
       )}
@@ -165,6 +231,43 @@ export default function ProfileScreen() {
           />
         </View>
       </ModalSheet>
+
+      <ModalSheet
+        visible={deleteOpen}
+        onClose={() => setDeleteOpen(false)}
+        title="Delete Mobile Account"
+      >
+        <View style={styles.modalBody}>
+          <BodyText variant="bodySmall" color={Colors.stone}>
+            This permanently revokes your mobile app login, removes your active
+            sessions, and disables push notifications. Enter your password to
+            confirm.
+          </BodyText>
+          {deleteError ? (
+            <View style={styles.errorBox}>
+              <BodyText variant="bodySmall" color={Colors.destructive}>
+                {deleteError}
+              </BodyText>
+            </View>
+          ) : null}
+          <Input
+            label="Confirm Password"
+            placeholder="Enter your password"
+            isPassword
+            value={deletePassword}
+            onChangeText={setDeletePassword}
+          />
+          <Button
+            title="Permanently Delete Account"
+            variant="destructive"
+            size="lg"
+            fullWidth
+            loading={deleteMutation.isPending}
+            disabled={!deletePassword.trim()}
+            onPress={handleDeleteAccount}
+          />
+        </View>
+      </ModalSheet>
     </ScreenContainer>
   );
 }
@@ -187,5 +290,12 @@ const styles = StyleSheet.create({
   },
   modalBody: {
     gap: Spacing.md,
+  },
+  errorBox: {
+    backgroundColor: Colors.destructiveBg,
+    borderColor: Colors.destructiveBorder,
+    borderWidth: 1,
+    borderRadius: Radii.md,
+    padding: Spacing.md,
   },
 });
