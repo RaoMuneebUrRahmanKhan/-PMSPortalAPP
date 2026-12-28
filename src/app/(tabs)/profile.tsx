@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import {
   Building2,
   FileCheck2,
+  KeyRound,
   LogOut,
   MessageSquareHeart,
   Shield,
@@ -25,6 +26,7 @@ import {
 import { useAuth } from '@/modules/auth/auth-context';
 import { API_BASE_URL, ApiError } from '@/services/api-client';
 import {
+  useChangePassword,
   useDeleteAccount,
   useProfile,
   useUpdateProfile,
@@ -38,7 +40,12 @@ export default function ProfileScreen() {
   const { data, isLoading, isRefetching, refetch } = useProfile();
   const updateMutation = useUpdateProfile();
   const deleteMutation = useDeleteAccount();
+  const changePasswordMutation = useChangePassword();
   const [editOpen, setEditOpen] = useState(false);
+  const [passwordOpen, setPasswordOpen] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [passwordError, setPasswordError] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deletePassword, setDeletePassword] = useState('');
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -77,6 +84,24 @@ export default function ProfileScreen() {
           ? err.message
           : 'Unable to update contact details.',
         'error'
+      );
+    }
+  };
+
+  const handleChangePassword = async () => {
+    if (!currentPassword || !newPassword) return;
+    setPasswordError(null);
+    try {
+      await changePasswordMutation.mutateAsync({ currentPassword, newPassword });
+      showToast('Password updated. Other devices were signed out.', 'success');
+      setPasswordOpen(false);
+      setCurrentPassword('');
+      setNewPassword('');
+    } catch (err) {
+      setPasswordError(
+        err instanceof ApiError
+          ? err.message
+          : 'Unable to update password. Please try again.'
       );
     }
   };
@@ -178,8 +203,20 @@ export default function ProfileScreen() {
 
           <Card style={styles.card}>
             <BodyText variant="label" color={Colors.goldDark}>
-              Legal & Privacy
+              Security & Legal
             </BodyText>
+            <Button
+              title="Change Password"
+              variant="outline"
+              size="md"
+              leftIcon={<KeyRound size={18} color={Colors.ink} />}
+              onPress={() => {
+                setCurrentPassword('');
+                setNewPassword('');
+                setPasswordError(null);
+                setPasswordOpen(true);
+              }}
+            />
             <Button
               title="Privacy Policy"
               variant="outline"
@@ -240,6 +277,49 @@ export default function ProfileScreen() {
             fullWidth
             loading={updateMutation.isPending}
             onPress={handleSave}
+          />
+        </View>
+      </ModalSheet>
+
+      <ModalSheet
+        visible={passwordOpen}
+        onClose={() => setPasswordOpen(false)}
+        title="Change Password"
+      >
+        <View style={styles.modalBody}>
+          <BodyText variant="bodySmall" color={Colors.stone}>
+            For security, updating your password will sign out any other active
+            devices.
+          </BodyText>
+          {passwordError ? (
+            <View style={styles.errorBox}>
+              <BodyText variant="bodySmall" color={Colors.destructive}>
+                {passwordError}
+              </BodyText>
+            </View>
+          ) : null}
+          <Input
+            label="Current Password"
+            placeholder="Enter current password"
+            isPassword
+            value={currentPassword}
+            onChangeText={setCurrentPassword}
+          />
+          <Input
+            label="New Password"
+            placeholder="Min 8 chars, upper, lower & number"
+            isPassword
+            value={newPassword}
+            onChangeText={setNewPassword}
+          />
+          <Button
+            title="Update Password"
+            variant="primary"
+            size="lg"
+            fullWidth
+            loading={changePasswordMutation.isPending}
+            disabled={!currentPassword || newPassword.length < 8}
+            onPress={handleChangePassword}
           />
         </View>
       </ModalSheet>

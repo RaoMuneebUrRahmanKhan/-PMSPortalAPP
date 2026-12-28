@@ -326,3 +326,13 @@ export function useDeleteAccount() {
       }),
   });
 }
+
+export function useChangePassword() {
+  return useMutation({
+    mutationFn: (body: { currentPassword: string; newPassword: string }) =>
+      apiRequest<{ changed: boolean }>('/api/mobile/v1/profile/password', {
+        method: 'POST',
+        body,
+      }),
+  });
+}
