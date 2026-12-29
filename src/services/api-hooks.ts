@@ -105,6 +105,7 @@ export function useBookAppointment() {
       type: string;
       scheduledStart: string;
       durationMinutes?: number;
+      isCustomTime?: boolean;
       reason?: string;
       notes?: string;
       idempotencyKey: string;

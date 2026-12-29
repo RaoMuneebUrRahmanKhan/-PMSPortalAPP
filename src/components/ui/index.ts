@@ -1,3 +1,4 @@
+export * from './AppointmentCalendar';
 export * from './AppText';
 export * from './Avatar';
 export * from './BrandHeader';
