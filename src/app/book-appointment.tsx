@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArrowLeft, Calendar, CheckCircle2, Clock } from 'lucide-react-native';
@@ -33,27 +33,11 @@ const TYPES: { code: AppointmentTypeCode; label: string }[] = [
   { code: 'EXTRACTION', label: 'Extraction' },
 ];
 
-const HOURS_12 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
-const MINUTES = ['00', '15', '30', '45'] as const;
-const DURATIONS = [20, 30, 45, 60] as const;
-
 function getTodayIso(): string {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
     d.getDate()
   ).padStart(2, '0')}`;
-}
-
-function buildCustomTimeIso(
-  dateIso: string,
-  hour12: number,
-  minuteStr: string,
-  period: 'AM' | 'PM'
-): string {
-  let hour24 = hour12 % 12;
-  if (period === 'PM') hour24 += 12;
-  const local = `${dateIso}T${String(hour24).padStart(2, '0')}:${minuteStr}:00+05:00`;
-  return new Date(local).toISOString();
 }
 
 export default function BookAppointmentScreen() {
@@ -64,15 +48,7 @@ export default function BookAppointmentScreen() {
   const [doctorId, setDoctorId] = useState(params.doctorId || '');
 
   const [selectedDate, setSelectedDate] = useState(getTodayIso);
-  const [renderedAt] = useState(() => Date.now());
-  const [timeMode, setTimeMode] = useState<'slots' | 'custom'>('slots');
   const [selectedSlotIso, setSelectedSlotIso] = useState('');
-
-  // Custom time controls
-  const [customHour, setCustomHour] = useState(11);
-  const [customMinute, setCustomMinute] = useState<(typeof MINUTES)[number]>('00');
-  const [customPeriod, setCustomPeriod] = useState<'AM' | 'PM'>('AM');
-  const [customDuration, setCustomDuration] = useState<(typeof DURATIONS)[number]>(30);
 
   const [appointmentType, setAppointmentType] =
     useState<AppointmentTypeCode>('INITIAL_CONSULTATION');
@@ -90,41 +66,29 @@ export default function BookAppointmentScreen() {
     effectiveBranchId,
     effectiveDoctorId,
     selectedDate,
-    Boolean(effectiveBranchId && effectiveDoctorId && timeMode === 'slots')
+    Boolean(effectiveBranchId && effectiveDoctorId)
   );
 
   const bookMutation = useBookAppointment();
 
-  const customTimeIso = useMemo(
-    () => buildCustomTimeIso(selectedDate, customHour, customMinute, customPeriod),
-    [selectedDate, customHour, customMinute, customPeriod]
+  const canSubmit = Boolean(
+    effectiveBranchId && effectiveDoctorId && selectedSlotIso
   );
 
-  const isCustomTimeInFuture = new Date(customTimeIso).getTime() > renderedAt;
-  const effectiveStartIso = timeMode === 'custom' ? customTimeIso : selectedSlotIso;
-
-  const canSubmit =
-    Boolean(effectiveBranchId && effectiveDoctorId && effectiveStartIso) &&
-    (timeMode === 'slots' || isCustomTimeInFuture);
-
   const selectedTimeSummary =
-    timeMode === 'custom'
-      ? `${customHour}:${customMinute} ${customPeriod} (${customDuration} min · Custom)`
-      : (slotsResult?.slots ?? []).find((s) => s.startIso === selectedSlotIso)
-          ?.startTime ?? 'Not selected';
+    (slotsResult?.slots ?? []).find((s) => s.startIso === selectedSlotIso)
+      ?.startTime ?? 'Not selected';
 
   const handleConfirm = async () => {
     if (!canSubmit) return;
     setErrorMsg(null);
-    const idempotencyKey = `mob-${effectiveBranchId}-${effectiveDoctorId}-${effectiveStartIso}`;
+    const idempotencyKey = `mob-${effectiveBranchId}-${effectiveDoctorId}-${selectedSlotIso}`;
     try {
       const res = await bookMutation.mutateAsync({
         branchId: effectiveBranchId,
         doctorId: effectiveDoctorId,
         type: appointmentType,
-        scheduledStart: effectiveStartIso,
-        durationMinutes: timeMode === 'custom' ? customDuration : undefined,
-        isCustomTime: timeMode === 'custom',
+        scheduledStart: selectedSlotIso,
         reason: reason.trim() || undefined,
         idempotencyKey,
       });
@@ -289,177 +253,38 @@ export default function BookAppointmentScreen() {
         <View style={styles.labelRow}>
           <Clock size={15} color={Colors.goldDark} />
           <BodyText variant="label" color={Colors.goldDark}>
-            4. Choose Time
+            4. Available Time Slots
           </BodyText>
         </View>
 
-        <View style={styles.modeToggle}>
-          <Pressable
-            onPress={() => setTimeMode('slots')}
-            style={[styles.modeBtn, timeMode === 'slots' && styles.modeBtnActive]}
-          >
-            <BodyText
-              variant="bodySmall"
-              color={timeMode === 'slots' ? Colors.onDark : Colors.ink}
-            >
-              Clinic Slots
-            </BodyText>
-          </Pressable>
-          <Pressable
-            onPress={() => setTimeMode('custom')}
-            style={[styles.modeBtn, timeMode === 'custom' && styles.modeBtnActive]}
-          >
-            <BodyText
-              variant="bodySmall"
-              color={timeMode === 'custom' ? Colors.onDark : Colors.ink}
-            >
-              Custom Time
-            </BodyText>
-          </Pressable>
-        </View>
-
-        {timeMode === 'slots' ? (
-          slotsLoading ? (
-            <Skeleton height={48} />
-          ) : (
-            <View style={styles.slotsGrid}>
-              {openSlots.map((s) => {
-                const active = selectedSlotIso === s.startIso;
-                return (
-                  <Pressable
-                    key={s.startIso}
-                    onPress={() => setSelectedSlotIso(s.startIso)}
-                    style={[styles.slotBtn, active && styles.slotBtnActive]}
-                  >
-                    <BodyText
-                      variant="caption"
-                      color={active ? Colors.onDark : Colors.ink}
-                    >
-                      {s.startTime}
-                    </BodyText>
-                  </Pressable>
-                );
-              })}
-              {openSlots.length === 0 ? (
-                <View style={styles.emptySlotBox}>
-                  <BodyText variant="bodySmall" color={Colors.stone}>
-                    No preset slots available on this date. Pick another date or
-                    request a Custom Time.
-                  </BodyText>
-                </View>
-              ) : null}
-            </View>
-          )
+        {slotsLoading ? (
+          <Skeleton height={48} />
         ) : (
-          <View style={styles.customBox}>
-            <BodyText variant="caption" color={Colors.stone}>
-              Hour
-            </BodyText>
-            <View style={styles.slotsGrid}>
-              {HOURS_12.map((h) => {
-                const active = customHour === h;
-                return (
-                  <Pressable
-                    key={h}
-                    onPress={() => setCustomHour(h)}
-                    style={[styles.numChip, active && styles.slotBtnActive]}
+          <View style={styles.slotsGrid}>
+            {openSlots.map((s) => {
+              const active = selectedSlotIso === s.startIso;
+              return (
+                <Pressable
+                  key={s.startIso}
+                  onPress={() => setSelectedSlotIso(s.startIso)}
+                  style={[styles.slotBtn, active && styles.slotBtnActive]}
+                >
+                  <BodyText
+                    variant="caption"
+                    color={active ? Colors.onDark : Colors.ink}
                   >
-                    <BodyText
-                      variant="caption"
-                      color={active ? Colors.onDark : Colors.ink}
-                    >
-                      {h}
-                    </BodyText>
-                  </Pressable>
-                );
-              })}
-            </View>
-
-            <View style={styles.twoCol}>
-              <View style={styles.col}>
-                <BodyText variant="caption" color={Colors.stone}>
-                  Minutes
+                    {s.startTime}
+                  </BodyText>
+                </Pressable>
+              );
+            })}
+            {openSlots.length === 0 ? (
+              <View style={styles.emptySlotBox}>
+                <BodyText variant="bodySmall" color={Colors.stone}>
+                  No available clinic slots on this date. Please pick another day.
                 </BodyText>
-                <View style={styles.slotsGrid}>
-                  {MINUTES.map((m) => {
-                    const active = customMinute === m;
-                    return (
-                      <Pressable
-                        key={m}
-                        onPress={() => setCustomMinute(m)}
-                        style={[styles.numChip, active && styles.slotBtnActive]}
-                      >
-                        <BodyText
-                          variant="caption"
-                          color={active ? Colors.onDark : Colors.ink}
-                        >
-                          :{m}
-                        </BodyText>
-                      </Pressable>
-                    );
-                  })}
-                </View>
               </View>
-
-              <View style={styles.col}>
-                <BodyText variant="caption" color={Colors.stone}>
-                  AM / PM
-                </BodyText>
-                <View style={styles.slotsGrid}>
-                  {(['AM', 'PM'] as const).map((p) => {
-                    const active = customPeriod === p;
-                    return (
-                      <Pressable
-                        key={p}
-                        onPress={() => setCustomPeriod(p)}
-                        style={[styles.numChip, active && styles.slotBtnActive]}
-                      >
-                        <BodyText
-                          variant="caption"
-                          color={active ? Colors.onDark : Colors.ink}
-                        >
-                          {p}
-                        </BodyText>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
-            </View>
-
-            <BodyText variant="caption" color={Colors.stone}>
-              Preferred Duration
-            </BodyText>
-            <View style={styles.slotsGrid}>
-              {DURATIONS.map((d) => {
-                const active = customDuration === d;
-                return (
-                  <Pressable
-                    key={d}
-                    onPress={() => setCustomDuration(d)}
-                    style={[styles.slotBtn, active && styles.slotBtnActive]}
-                  >
-                    <BodyText
-                      variant="caption"
-                      color={active ? Colors.onDark : Colors.ink}
-                    >
-                      {d} min
-                    </BodyText>
-                  </Pressable>
-                );
-              })}
-            </View>
-
-            {!isCustomTimeInFuture ? (
-              <BodyText variant="caption" color={Colors.destructive}>
-                Please choose a future date and time (PKT).
-              </BodyText>
-            ) : (
-              <BodyText variant="caption" color={Colors.goldDark}>
-                Selected: {formatDate(selectedDate)} at {customHour}:
-                {customMinute} {customPeriod} ({customDuration} min)
-              </BodyText>
-            )}
+            ) : null}
           </View>
         )}
       </Card>
@@ -553,22 +378,6 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.obsidian,
     borderColor: Colors.gold,
   },
-  modeToggle: {
-    flexDirection: 'row',
-    backgroundColor: Colors.secondary,
-    borderRadius: Radii.md,
-    padding: 4,
-    gap: 4,
-  },
-  modeBtn: {
-    flex: 1,
-    paddingVertical: 8,
-    borderRadius: Radii.sm + 2,
-    alignItems: 'center',
-  },
-  modeBtnActive: {
-    backgroundColor: Colors.obsidian,
-  },
   slotsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -586,30 +395,9 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.obsidian,
     borderColor: Colors.gold,
   },
-  numChip: {
-    minWidth: 42,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    borderRadius: Radii.md,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    backgroundColor: Colors.surface,
-    alignItems: 'center',
-  },
   emptySlotBox: {
     width: '100%',
     padding: Spacing.sm,
-  },
-  customBox: {
-    gap: Spacing.sm,
-  },
-  twoCol: {
-    flexDirection: 'row',
-    gap: Spacing.md,
-  },
-  col: {
-    flex: 1,
-    gap: Spacing.xs,
   },
   pill: {
     paddingHorizontal: 12,
